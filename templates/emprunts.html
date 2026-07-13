@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Emprunts</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css">
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+        <div class="container">
+            <a class="navbar-brand" href="{{ url_for('dashboard') }}">📚 Bibliothèque</a>
+            <div class="navbar-nav ms-auto">
+                <span class="navbar-text text-white me-3">
+                    <i class="bi bi-person-circle"></i> {{ session.get('utilisateur_nom', 'Invité') }}
+                </span>
+                <a href="{{ url_for('logout') }}" class="btn btn-outline-light btn-sm">Déconnexion</a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container mt-4">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h1>📋 Emprunts</h1>
+            <a href="{{ url_for('dashboard') }}" class="btn btn-secondary">
+                <i class="bi bi-arrow-left"></i> Retour
+            </a>
+        </div>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }}">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <!-- Formulaire d'emprunt -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5><i class="bi bi-plus-circle"></i> Nouvel emprunt</h5>
+            </div>
+            <div class="card-body">
+                <form method="POST" action="{{ url_for('nouvel_emprunt') }}" class="row g-3">
+                    <div class="col-md-4">
+                        <label class="form-label">Livre</label>
+                        <select name="livre_id" class="form-select" required>
+                            <option value="">Choisir...</option>
+                            {% for livre in livres %}
+                            <option value="{{ livre.id }}">{{ livre.titre }} ({{ livre.quantite_disponible }} disponibles)</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">Membre</label>
+                        <select name="membre_id" class="form-select" required>
+                            <option value="">Choisir...</option>
+                            {% for membre in membres %}
+                            <option value="{{ membre.id }}">{{ membre.prenom }} {{ membre.nom }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label">Durée (jours)</label>
+                        <input type="number" name="duree" class="form-control" value="14" min="1">
+                    </div>
+                    <div class="col-md-2 d-flex align-items-end">
+                        <button type="submit" class="btn btn-primary w-100">
+                            <i class="bi bi-check-circle"></i> Emprunter
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Liste des emprunts -->
+        <div class="table-responsive">
+            <table class="table table-striped table-hover">
+                <thead>
+                    <tr>
+                        <th>Livre</th>
+                        <th>Membre</th>
+                        <th>Date emprunt</th>
+                        <th>Retour prévu</th>
+                        <th>Retour effectif</th>
+                        <th>Statut</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for emprunt in emprunts %}
+                    <tr>
+                        <td>{{ emprunt.livre.titre }}</td>
+                        <td>{{ emprunt.membre.prenom }} {{ emprunt.membre.nom }}</td>
+                        <td>{{ emprunt.date_emprunt.strftime('%d/%m/%Y') if emprunt.date_emprunt else '-' }}</td>
+                        <td>{{ emprunt.date_retour_prevue.strftime('%d/%m/%Y') if emprunt.date_retour_prevue else '-' }}</td>
+                        <td>{{ emprunt.date_retour_effective.strftime('%d/%m/%Y') if emprunt.date_retour_effective else '-' }}</td>
+                        <td>
+                            <span class="badge bg-{{ 'warning' if emprunt.statut == 'en_cours' else 'success' }}">
+                                {{ emprunt.statut }}
+                            </span>
+                        </td>
+                        <td>
+                            {% if emprunt.statut == 'en_cours' %}
+                            <a href="{{ url_for('retourner_livre', emprunt_id=emprunt.id) }}" class="btn btn-sm btn-success">
+                                <i class="bi bi-arrow-return-left"></i> Retourner
+                            </a>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="7" class="text-center">Aucun emprunt</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</body>
+</html>
